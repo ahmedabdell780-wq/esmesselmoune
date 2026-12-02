@@ -1,0 +1,19 @@
+{# Lightweight replacement for crispy: renders every field of `form` with the site's own styles. #}
+{% if form.non_field_errors %}
+<div class="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+</div>
+{% endif %}
+{% for field in form.visible_fields %}
+<div class="mb-4">
+    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}{% if field.field.required %} <span class="text-red-400">*</span>{% endif %}</label>
+    {% if field.field.widget.input_type == 'checkbox' %}
+        {{ field }}
+    {% else %}
+        <div class="form-fields">{{ field }}</div>
+    {% endif %}
+    {% if field.help_text %}<p class="text-xs text-gray-400 mt-1">{{ field.help_text }}</p>{% endif %}
+    {% for error in field.errors %}<p class="text-xs text-red-400 mt-1">{{ error }}</p>{% endfor %}
+</div>
+{% endfor %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}

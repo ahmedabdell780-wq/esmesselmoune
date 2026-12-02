@@ -8,12 +8,22 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-  <meta name="theme-color" content="#0d1117"/>
+  <meta name="theme-color" content="#02200d"/>
   <meta name="mobile-web-app-capable" content="yes"/>
-  <link rel="manifest" href="/static/manifest.json"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="CLUB E.S.M"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/icons/favicon-32x32.png' %}"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="{% static 'img/icons/favicon-16x16.png' %}"/>
+  <link rel="apple-touch-icon" href="{% static 'img/icons/apple-touch-icon.png' %}"/>
+  <link rel="manifest" href="/manifest.json"/>
   <title>{% block title %}TurniQ{% endblock %} — {% trans "Tournoi Inter-Quartiers" %}</title>
 
-  <!-- Tailwind -->
+  <link rel="preconnect" href="https://cdn.tailwindcss.com">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+
+  <!-- Tailwind (Play CDN: compiled in the browser; a build step would remove this cost) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -32,17 +42,22 @@
   <!-- Google Fonts: Arabic + Latin -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cairo:wght@300;400;600;700;900&family=Amiri:wght@400;700&family=Noto+Sans+Arabic:wght@300;400;600;700;900&family=Inter:wght@300;400;600;700&family=Roboto:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" crossorigin="anonymous"/>
+  {% with ff=appearance.font_family|default:'cairo' %}
+  <link rel="stylesheet" media="print" onload="this.media='all'" crossorigin="anonymous"
+        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cairo:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600{% if ff == 'amiri' %}&family=Amiri:wght@400;700{% elif ff == 'noto' %}&family=Noto+Sans+Arabic:wght@300;400;600;700;900{% elif ff == 'inter' %}&family=Inter:wght@300;400;600;700{% elif ff == 'roboto' %}&family=Roboto:wght@300;400;600;700{% endif %}&display=swap"/>
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cairo:wght@400;700&display=swap"/></noscript>
+  {% endwith %}
 
   <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 
   <!-- HTMX -->
   <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
   <!-- Alpine.js -->
   <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 
-  <link rel="stylesheet" href="/static/css/global.css"/>
+  <link rel="stylesheet" href="{% static 'css/global.css' %}"/>
   <style>
     /* ── DYNAMIC CSS VARIABLES ── */
     :root {
@@ -65,7 +80,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/static/css/match_scoreboard.css"/>
+  <link rel="stylesheet" href="{% static 'css/match_scoreboard.css' %}"/>
   <script>
     // Automatic background removal for logo images
     function removeWhiteBackground(imgElement) {
@@ -186,7 +201,7 @@
   {% block extra_head %}{% endblock %}
 </head>
 
-<body class="{% if appearance.theme == 'dark' %}dark{% endif %}">
+<body class="{% if appearance.theme == 'dark' %}dark{% endif %}" hx-boost="true" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 
 <!-- GLOBAL BACKGROUND -->
 <div id="global-bg" class="no-print"></div>
@@ -392,6 +407,10 @@
             </div>
             <a href="{% url 'accounts:profile' %}"    class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-white/5 transition">👤 {% trans "Profil" %}</a>
             <a href="{% url 'accounts:appearance' %}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-white/5 transition">🎨 {% trans "Apparence" %}</a>
+            <a href="{% url 'clubs:guardian_portal' %}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-white/5 transition text-emerald-400 font-bold">🛡️ بوابة ولي الأمر</a>
+            {% if user.role == 'admin' or user.role == 'organizer' or user.role == 'coach' %}
+            <a href="{% url 'clubs:announcement_list' %}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-white/5 transition text-yellow-400 font-bold">📢 إعلانات النادي</a>
+            {% endif %}
             {% if user.role == 'admin' or user.role == 'organizer' %}
             <a href="{% url 'teams:create' %}"        class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-white/5 transition">➕ {% trans "Nouvelle équipe" %}</a>
             {% endif %}
@@ -812,6 +831,21 @@ function markAllRead() {
     if (res.ok) location.reload();
   });
 }
+</script>
+
+<!-- PWA Service Worker Registration -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' })
+        .then(function(reg) {
+          // Successfully registered
+        })
+        .catch(function(err) {
+          console.warn('[PWA] Service Worker registration failed:', err);
+        });
+    });
+  }
 </script>
 
 {% block extra_js %}{% endblock %}

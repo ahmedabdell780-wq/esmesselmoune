@@ -1,0 +1,10 @@
+# Optional features — install only where needed (heavy: numba, onnxruntime, scipy, scikit-image…):
+#   pip install -r requirements-optional.txt
+#
+# rembg: automatic background removal for player photos
+#        (apps/teams/utils.py, `process_player_photos` command, "cutout" endpoint on the promo page).
+#        Without it those features answer with a clean error and everything else keeps working.
+rembg==2.0.75
+
+# Error monitoring (enabled when SENTRY_DSN is set)
+# sentry-sdk
