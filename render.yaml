@@ -1,0 +1,30 @@
+# Render Blueprint: creates the web service AND its PostgreSQL database, already wired together.
+# Render dashboard -> New -> Blueprint -> pick this repository.
+databases:
+  - name: esm-db
+    plan: free
+    databaseName: esm
+    user: esm
+
+services:
+  - type: web
+    name: esmesselmoune
+    runtime: python
+    plan: free
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi:application --workers 2 --timeout 60
+    healthCheckPath: /offline/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: esm-db
+          property: connectionString
+      - key: POPULATE_SECRET
+        generateValue: true
+      # - key: CLOUDINARY_URL   # add manually in the dashboard if you use Cloudinary
